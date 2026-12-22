@@ -31,13 +31,12 @@ export default function SectionList({
     <div className="space-y-6">
       {visible.map((group) => (
         <section key={group.key}>
-          <h2 className="mb-1.5 px-4 text-[13px] font-semibold uppercase tracking-wide text-secondary">
+          <h2 className="hud-label mb-2 flex items-center gap-2 px-1">
+            <span className="h-px w-4 bg-cyan" />
             {group.title}
-            <span className="ml-1.5 font-normal normal-case tracking-normal">
-              {group.todos.length}
-            </span>
+            <span className="text-cyan">[{group.todos.length}]</span>
           </h2>
-          <ul className="overflow-hidden rounded-2xl bg-card">
+          <ul className="hud-panel hud-brackets overflow-hidden">
             {group.todos.map((todo, index) => (
               <div key={todo.id} className="relative">
                 <TodoRow
@@ -50,7 +49,7 @@ export default function SectionList({
                   onDelete={onDelete}
                 />
                 {index < group.todos.length - 1 && (
-                  <div className="absolute bottom-0 left-[56px] right-0 h-px bg-separator" />
+                  <div className="absolute bottom-0 left-[56px] right-3 border-t border-dashed border-line" />
                 )}
               </div>
             ))}

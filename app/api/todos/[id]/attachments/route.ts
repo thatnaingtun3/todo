@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { getSessionUser } from "@/lib/auth";
 import { getPool } from "@/lib/db";
 import { getFiles } from "@/lib/storage";
 
@@ -24,8 +25,15 @@ export async function POST(
   }
 
   try {
+    const user = await getSessionUser();
+    if (!user) {
+      return Response.json({ error: "Please sign in" }, { status: 401 });
+    }
     const pool = getPool();
-    const todo = await pool.query(`SELECT 1 FROM todos WHERE id = $1`, [id]);
+    const todo = await pool.query(
+      `SELECT 1 FROM todos WHERE id = $1 AND user_id = $2`,
+      [id, user.id]
+    );
     if (!todo.rowCount) {
       return Response.json({ error: "Todo not found" }, { status: 404 });
     }

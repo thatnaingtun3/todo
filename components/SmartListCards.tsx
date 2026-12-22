@@ -8,7 +8,7 @@ type Card = {
   label: string;
   count: number;
   icon: React.ReactNode;
-  tint: string;
+  chip: string;
 };
 
 export default function SmartListCards({
@@ -26,21 +26,21 @@ export default function SmartListCards({
       label: "Today",
       count: counts.today,
       icon: <SunIcon className="h-4 w-4" />,
-      tint: "bg-accent",
+      chip: "border-cyan/40 bg-cyan/15 text-cyan",
     },
     {
       filter: { kind: "scheduled" },
       label: "Scheduled",
       count: counts.scheduled,
       icon: <CalendarIcon className="h-4 w-4" />,
-      tint: "bg-danger",
+      chip: "border-magenta/40 bg-magenta/15 text-magenta",
     },
     {
       filter: { kind: "completed" },
       label: "Completed",
       count: counts.completed,
       icon: <CheckCircleIcon className="h-4 w-4" />,
-      tint: "bg-secondary",
+      chip: "border-lime/40 bg-lime/15 text-lime",
     },
   ];
 
@@ -55,22 +55,20 @@ export default function SmartListCards({
             type="button"
             onClick={() => onSelect(card.filter)}
             aria-pressed={isActive}
-            className={`flex min-h-[88px] flex-col items-start justify-between rounded-2xl bg-card p-3 text-left transition-shadow ${
-              isActive ? "ring-2 ring-accent" : ""
+            className={`hud-cut hud-panel flex min-h-[88px] flex-col items-start justify-between p-3 text-left transition-all ${
+              isActive ? "hud-glow border-cyan" : ""
             }`}
           >
             <span
-              className={`flex h-7 w-7 items-center justify-center rounded-full text-white ${card.tint}`}
+              className={`flex h-7 w-7 items-center justify-center rounded-md border ${card.chip}`}
             >
               {card.icon}
             </span>
             <span>
-              <span className="block text-2xl font-bold leading-none text-foreground">
+              <span className="font-display block text-2xl font-bold leading-none text-text">
                 {card.count}
               </span>
-              <span className="mt-1 block text-[13px] text-secondary">
-                {card.label}
-              </span>
+              <span className="hud-label mt-1 block">{card.label}</span>
             </span>
           </button>
         );

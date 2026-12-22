@@ -1,6 +1,7 @@
 export const TODO_SELECT = `id, title, done, created_at AS "createdAt",
   due_at AS "dueAt", notes, priority, list_name AS "listName",
-  completed_at AS "completedAt", sort_order AS "sortOrder"`;
+  completed_at AS "completedAt", sort_order AS "sortOrder",
+  remind_phone AS "remindPhone", reminder_sent_at AS "reminderSentAt"`;
 
 export type TodoRow = {
   id: string;
@@ -13,6 +14,8 @@ export type TodoRow = {
   listName: string;
   completedAt: string | Date | null;
   sortOrder: number;
+  remindPhone: string | null;
+  reminderSentAt: string | Date | null;
 };
 
 function iso(value: string | Date | null): string | null {
@@ -29,5 +32,6 @@ export function serializeTodo(row: TodoRow) {
     completedAt: iso(row.completedAt),
     priority: Number(row.priority),
     sortOrder: Number(row.sortOrder),
+    remindPhone: row.remindPhone ?? null,
   };
 }

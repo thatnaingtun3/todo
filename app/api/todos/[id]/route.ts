@@ -1,3 +1,4 @@
+import { getSessionUser } from "@/lib/auth";
 import { getPool } from "@/lib/db";
 import { deleteObject } from "@/lib/storage";
 import { TODO_SELECT, serializeTodo, type TodoRow } from "@/lib/todo-server";
@@ -15,6 +16,10 @@ export async function PATCH(
   }
 
   try {
+    const user = await getSessionUser();
+    if (!user) {
+      return Response.json({ error: "Please sign in" }, { status: 401 });
+    }
     const body = (await request.json().catch(() => null)) as {
       title?: unknown;
       done?: unknown;
@@ -22,6 +27,7 @@ export async function PATCH(
       dueAt?: unknown;
       priority?: unknown;
       listName?: unknown;
+      remindPhone?: unknown;
     } | null;
 
     const updates: string[] = [];
@@ -74,6 +80,29 @@ export async function PATCH(
       }
       values.push(dueAt);
       updates.push(`due_at = $${values.length}`);
+      updates.push(`reminder_sent_at = NULL`);
+    }
+    if (body?.remindPhone !== undefined) {
+      let remindPhone: string | null = null;
+      if (body.remindPhone !== null && body.remindPhone !== "") {
+        if (typeof body.remindPhone !== "string") {
+          return Response.json(
+            { error: "remindPhone must be text" },
+            { status: 400 }
+          );
+        }
+        const cleaned = body.remindPhone.trim().replace(/[\s\-().]/g, "");
+        if (!/^\+?\d{7,15}$/.test(cleaned)) {
+          return Response.json(
+            { error: "Phone must be 7 to 15 digits, with optional +" },
+            { status: 400 }
+          );
+        }
+        remindPhone = cleaned;
+      }
+      values.push(remindPhone);
+      updates.push(`remind_phone = $${values.length}`);
+      updates.push(`reminder_sent_at = NULL`);
     }
     if (body?.priority !== undefined) {
       const priority = body.priority;
@@ -107,8 +136,11 @@ export async function PATCH(
     }
 
     values.push(id);
+    const idParam = values.length;
+    values.push(user.id);
     const { rows } = await getPool().query<TodoRow>(
-      `UPDATE todos SET ${updates.join(", ")} WHERE id = $${values.length}
+      `UPDATE todos SET ${updates.join(", ")}
+       WHERE id = $${idParam} AND user_id = $${values.length}
        RETURNING ${TODO_SELECT}`,
       values
     );
@@ -132,14 +164,22 @@ export async function DELETE(
   }
 
   try {
+    const user = await getSessionUser();
+    if (!user) {
+      return Response.json({ error: "Please sign in" }, { status: 401 });
+    }
     const pool = getPool();
     const { rows: attachmentRows } = await pool.query<{ objectKey: string }>(
-      `SELECT object_key AS "objectKey" FROM todo_attachments WHERE todo_id = $1`,
-      [id]
+      `SELECT a.object_key AS "objectKey"
+       FROM todo_attachments a
+       JOIN todos t ON t.id = a.todo_id
+       WHERE a.todo_id = $1 AND t.user_id = $2`,
+      [id, user.id]
     );
-    const { rowCount } = await pool.query(`DELETE FROM todos WHERE id = $1`, [
-      id,
-    ]);
+    const { rowCount } = await pool.query(
+      `DELETE FROM todos WHERE id = $1 AND user_id = $2`,
+      [id, user.id]
+    );
     if (!rowCount) {
       return Response.json({ error: "Todo not found" }, { status: 404 });
     }

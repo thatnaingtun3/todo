@@ -1,4 +1,5 @@
 import { connection } from "next/server";
+import { getSessionUser } from "@/lib/auth";
 import { getPool } from "@/lib/db";
 import { deleteObject, getFiles } from "@/lib/storage";
 
@@ -23,10 +24,17 @@ export async function GET(
   }
 
   try {
+    const user = await getSessionUser();
+    if (!user) {
+      return Response.json({ error: "Please sign in" }, { status: 401 });
+    }
     const { rows } = await getPool().query<AttachmentRow>(
-      `SELECT object_key AS "objectKey", filename, content_type AS "contentType"
-       FROM todo_attachments WHERE id = $1`,
-      [id]
+      `SELECT a.object_key AS "objectKey", a.filename,
+              a.content_type AS "contentType"
+       FROM todo_attachments a
+       JOIN todos t ON t.id = a.todo_id
+       WHERE a.id = $1 AND t.user_id = $2`,
+      [id, user.id]
     );
     const attachment = rows[0];
     if (!attachment) {
@@ -75,10 +83,16 @@ export async function DELETE(
   }
 
   try {
+    const user = await getSessionUser();
+    if (!user) {
+      return Response.json({ error: "Please sign in" }, { status: 401 });
+    }
     const { rows } = await getPool().query<{ objectKey: string }>(
-      `DELETE FROM todo_attachments WHERE id = $1
-       RETURNING object_key AS "objectKey"`,
-      [id]
+      `DELETE FROM todo_attachments a
+       USING todos t
+       WHERE a.id = $1 AND t.id = a.todo_id AND t.user_id = $2
+       RETURNING a.object_key AS "objectKey"`,
+      [id, user.id]
     );
     if (!rows[0]) {
       return Response.json({ error: "Attachment not found" }, { status: 404 });

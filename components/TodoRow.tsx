@@ -39,13 +39,15 @@ export default function TodoRow({
         className="flex h-11 w-11 shrink-0 items-center justify-center disabled:opacity-50"
       >
         <span
-          className={`flex h-6 w-6 items-center justify-center rounded-full border-2 transition-colors ${
+          className={`flex h-[22px] w-[22px] items-center justify-center rounded-[5px] border-2 transition-colors ${
             todo.done
-              ? "animate-check-pop border-accent bg-accent"
-              : "border-secondary/50 bg-transparent"
+              ? "animate-check-pop hud-glow border-cyan bg-cyan"
+              : overdue
+                ? "border-magenta/60 bg-transparent"
+                : "border-cyan/40 bg-transparent"
           }`}
         >
-          {todo.done && <CheckIcon className="h-3.5 w-3.5 text-white" strokeWidth={3} />}
+          {todo.done && <CheckIcon className="h-3.5 w-3.5 text-on-accent" strokeWidth={3} />}
         </span>
       </button>
 
@@ -57,29 +59,29 @@ export default function TodoRow({
         <span className="min-w-0 flex-1">
           <span
             className={`block text-[16px] leading-snug ${
-              todo.done ? "text-secondary line-through" : "text-foreground"
+              todo.done ? "text-lime/70 line-through" : "text-text"
             }`}
           >
             {todo.title}
           </span>
           {todo.notes && !todo.done && (
-            <span className="mt-0.5 block truncate text-[13px] text-secondary">
+            <span className="mt-0.5 block truncate text-[13px] text-muted">
               {todo.notes}
             </span>
           )}
           {meta.length > 0 && (
             <span
-              className={`mt-1 block text-[13px] ${
-                overdue ? "text-danger" : "text-secondary"
+              className={`mt-1 block font-mono text-[11px] tracking-wide ${
+                overdue ? "text-magenta" : "text-muted"
               }`}
             >
-              {meta.join(" · ")}
+              {meta.join(" // ")}
             </span>
           )}
         </span>
         <span className="flex shrink-0 items-center gap-1.5 pt-1">
           {todo.attachments.length > 0 && (
-            <span className="flex items-center gap-0.5 text-[12px] text-secondary">
+            <span className="flex items-center gap-0.5 font-mono text-[11px] text-muted">
               <PaperclipIcon className="h-3.5 w-3.5" />
               {todo.attachments.length}
             </span>
@@ -93,7 +95,7 @@ export default function TodoRow({
         onClick={() => onDelete(todo)}
         disabled={busy}
         aria-label={`Delete ${todo.title}`}
-        className="flex h-11 w-9 shrink-0 items-center justify-center text-secondary transition-colors hover:text-danger disabled:opacity-50"
+        className="flex h-11 w-9 shrink-0 items-center justify-center text-muted transition-colors hover:text-magenta disabled:opacity-50"
       >
         <TrashIcon className="h-4 w-4" />
       </button>

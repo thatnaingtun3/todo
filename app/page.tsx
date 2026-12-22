@@ -1,14 +1,17 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import BottomNav from "@/components/BottomNav";
+import ReminderWatcher from "@/components/ReminderWatcher";
 import SectionList, { type TodoGroup } from "@/components/SectionList";
 import Sidebar from "@/components/Sidebar";
 import SmartListCards from "@/components/SmartListCards";
+import ThemeToggle from "@/components/ThemeToggle";
 import TodoSheet, { type SheetPayload } from "@/components/TodoSheet";
 import { groupKey, quickDate, type GroupKey } from "@/lib/date";
 import type { Filter, Todo } from "@/lib/types";
-import { PlusIcon } from "@/components/icons";
+import { LogoutIcon, PlusIcon } from "@/components/icons";
 
 const GROUP_TITLES: Record<GroupKey, string> = {
   overdue: "Overdue",
@@ -43,6 +46,7 @@ function isTodayOrOverdue(todo: Todo, now: Date): boolean {
 }
 
 export default function Home() {
+  const router = useRouter();
   const [todos, setTodos] = useState<Todo[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -53,10 +57,15 @@ export default function Home() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [now, setNow] = useState<Date | null>(null);
   const [sheetDate, setSheetDate] = useState("");
+  const [user, setUser] = useState<{ email: string; name: string } | null>(null);
 
   const loadTodos = useCallback(async () => {
     try {
       const res = await fetch("/api/todos", { cache: "no-store" });
+      if (res.status === 401) {
+        router.replace("/auth");
+        return;
+      }
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Failed to load todos");
       setTodos(data.todos);
@@ -66,12 +75,23 @@ export default function Home() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [router]);
 
   useEffect(() => {
     let active = true;
+    fetch("/api/auth/me", { cache: "no-store" })
+      .then(async (res) => {
+        if (!res.ok) return;
+        const data = await res.json();
+        if (active && data?.user) setUser(data.user);
+      })
+      .catch(() => undefined);
     fetch("/api/todos", { cache: "no-store" })
       .then(async (res) => {
+        if (res.status === 401) {
+          router.replace("/auth");
+          return;
+        }
         const data = await res.json();
         if (!res.ok) throw new Error(data.error ?? "Failed to load todos");
         if (active) {
@@ -90,7 +110,7 @@ export default function Home() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [router]);
 
   useEffect(() => {
     const tick = () => setNow(new Date());
@@ -208,6 +228,16 @@ export default function Home() {
           : filter.kind === "list"
             ? "This list is empty."
             : "No reminders yet. Tap + to add one.";
+
+  async function signOut() {
+    try {
+      await fetch("/api/auth/logout", { method: "POST" });
+    } catch {
+      // Redirect anyway.
+    }
+    router.replace("/auth");
+    router.refresh();
+  }
 
   function openCreate() {
     setEditingId(null);
@@ -329,29 +359,42 @@ export default function Home() {
         counts={counts}
         lists={lists}
         active={filter}
+        user={user}
         onSelect={setFilter}
         onAdd={openCreate}
+        onSignOut={signOut}
       />
 
       <div className="flex min-w-0 flex-1 flex-col lg:items-center">
-        <main className="safe-top w-full max-w-[720px] flex-1 px-4 pb-28 pt-5 sm:px-6 lg:pb-10 lg:pt-8">
-          <header className="mb-5 flex items-end justify-between gap-3">
+        <main className="w-full max-w-[720px] flex-1 px-4 pb-28 pt-[calc(1.5rem+env(safe-area-inset-top))] sm:px-6 sm:pt-[calc(1.75rem+env(safe-area-inset-top))] lg:pb-10 lg:pt-[calc(2.5rem+env(safe-area-inset-top))]">
+          <header className="mb-5 flex items-end justify-between gap-3 border-b border-line pb-4">
             <div className="min-w-0">
-              <p className="text-[13px] font-semibold text-secondary">
-                {dateLabel}
+              <p className="hud-label">
+                TASK_QUEUE // {dateLabel || "----"}
               </p>
-              <h1 className="truncate text-[28px] font-bold tracking-tight text-foreground sm:text-[34px]">
+              <h1 className="font-display mt-1 truncate text-[26px] font-bold uppercase tracking-wide text-text sm:text-[32px]">
                 {title}
               </h1>
             </div>
-            <button
-              type="button"
-              onClick={openCreate}
-              aria-label="New reminder"
-              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-accent text-white shadow-lg shadow-accent/25 transition-opacity hover:opacity-90 lg:hidden"
-            >
-              <PlusIcon className="h-5 w-5" strokeWidth={2.5} />
-            </button>
+            <div className="flex shrink-0 items-center gap-2">
+              <button
+                type="button"
+                onClick={signOut}
+                aria-label="Sign out"
+                className="hud-glow flex h-11 w-11 shrink-0 items-center justify-center rounded-md border border-magenta/70 bg-panel/80 text-magenta transition-colors hover:bg-magenta/15 lg:hidden"
+              >
+                <LogoutIcon className="h-5 w-5" />
+              </button>
+              <ThemeToggle />
+              <button
+                type="button"
+                onClick={openCreate}
+                aria-label="New reminder"
+                className="hud-brackets hud-glow flex h-11 w-11 shrink-0 items-center justify-center rounded-md border border-cyan bg-panel/80 text-cyan transition-colors hover:bg-cyan/15 lg:hidden"
+              >
+                <PlusIcon className="h-5 w-5" strokeWidth={2.5} />
+              </button>
+            </div>
           </header>
 
           <div className="lg:hidden">
@@ -363,8 +406,8 @@ export default function Home() {
           </div>
 
           {pageError && (
-            <p className="mt-5 rounded-xl bg-danger/10 px-3 py-2 text-[13px] text-danger">
-              {pageError}
+            <p className="mt-5 rounded-md border border-danger/40 bg-danger/10 px-3 py-2 font-mono text-[12px] text-danger">
+              ! {pageError}
             </p>
           )}
 
@@ -374,16 +417,16 @@ export default function Home() {
                 {[0, 1, 2].map((index) => (
                   <div
                     key={index}
-                    className="h-16 animate-pulse rounded-2xl bg-card"
+                    className="h-16 animate-pulse rounded-[10px] border border-line bg-panel"
                   />
                 ))}
               </div>
             ) : groups.length === 0 ? (
-              <div className="rounded-2xl bg-card px-6 py-12 text-center">
-                <p className="text-[16px] font-medium text-foreground">
+              <div className="hud-panel hud-brackets px-6 py-12 text-center">
+                <p className="font-display text-[16px] font-medium uppercase tracking-wide text-text">
                   {emptyText}
                 </p>
-                <p className="mt-1 text-[13px] text-secondary">
+                <p className="mt-1 font-mono text-[12px] text-muted">
                   Tap the + button to add a reminder.
                 </p>
               </div>
@@ -403,6 +446,7 @@ export default function Home() {
       </div>
 
       <BottomNav counts={counts} active={filter} onSelect={setFilter} />
+      <ReminderWatcher todos={todos} onRefresh={loadTodos} />
 
       {sheetOpen && (
         <TodoSheet

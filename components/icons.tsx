@@ -88,6 +88,63 @@ export function PaperclipIcon(props: IconProps) {
   );
 }
 
+export function MoonIcon(props: IconProps) {
+  return (
+    <svg {...base} {...props}>
+      <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z" />
+    </svg>
+  );
+}
+
+export function TodayIcon(props: IconProps) {
+  return (
+    <svg {...base} {...props}>
+      <circle cx="12" cy="12" r="5.5" />
+      <circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none" />
+      <path d="M12 2v3.5M12 18.5V22M2 12h3.5M18.5 12H22" />
+      <path d="m4.6 4.6 1.8 1.8M19.4 19.4l-1.8-1.8" />
+    </svg>
+  );
+}
+
+export function ScheduledIcon(props: IconProps) {
+  return (
+    <svg {...base} {...props}>
+      <path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4" />
+      <path d="M8 10h8M8 14h5" />
+      <rect x="15" y="12.5" width="3" height="3" fill="currentColor" stroke="none" />
+    </svg>
+  );
+}
+
+export function AllIcon(props: IconProps) {
+  return (
+    <svg {...base} {...props}>
+      <path d="M3 6h3M8 6h13M3 12h3M8 12h13M3 18h3M8 18h13" />
+      <path d="M18 3v3M21 3v3" />
+    </svg>
+  );
+}
+
+export function CompletedIcon(props: IconProps) {
+  return (
+    <svg {...base} {...props}>
+      <circle cx="12" cy="12" r="7.5" />
+      <path d="m8.6 12.2 2.4 2.4 4.5-5" />
+      <path d="M12 1.5V4M12 20v2.5M1.5 12H4M20 12h2.5" />
+    </svg>
+  );
+}
+
+export function LogoutIcon(props: IconProps) {
+  return (
+    <svg {...base} {...props}>
+      <path d="M10 4H5v16h5" />
+      <path d="M14 8l4 4-4 4M9 12h9" />
+    </svg>
+  );
+}
+
 export function TrashIcon(props: IconProps) {
   return (
     <svg {...base} {...props}>

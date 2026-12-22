@@ -56,8 +56,10 @@ function WheelColumn({
             aria-selected={isActive}
             data-value={item.value}
             onClick={() => onSelect(item.value)}
-            className={`flex h-11 w-full snap-center items-center justify-center rounded-xl text-[19px] tabular-nums transition-colors ${
-              isActive ? "font-semibold text-accent" : "text-secondary opacity-60"
+            className={`flex h-11 w-full snap-center items-center justify-center font-mono text-[18px] tabular-nums transition-colors ${
+              isActive
+                ? "font-semibold text-cyan drop-shadow-[0_0_6px_rgba(75,227,240,0.6)]"
+                : "text-muted opacity-60"
             }`}
           >
             {item.label}
@@ -105,8 +107,8 @@ export default function TimeWheel({
   }
 
   return (
-    <div className="relative mt-2 rounded-2xl bg-fill px-2">
-      <div className="pointer-events-none absolute inset-x-2 top-1/2 h-11 -translate-y-1/2 rounded-xl bg-card shadow-sm" />
+    <div className="relative mt-2 rounded-md border border-line bg-bg/70 px-2">
+      <div className="pointer-events-none absolute inset-x-2 top-1/2 h-11 -translate-y-1/2 rounded-md border-y border-cyan/50 bg-cyan/10 shadow-[0_0_12px_rgba(75,227,240,0.15)]" />
       <div className="relative grid grid-cols-[1fr_1fr_0.9fr]">
         <WheelColumn
           label="Hour"

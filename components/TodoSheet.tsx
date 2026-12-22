@@ -20,6 +20,7 @@ export type SheetPayload = {
   dueAt: string | null;
   priority: number;
   listName: string;
+  remindPhone: string | null;
 };
 
 function formatSize(bytes: number): string {
@@ -34,6 +35,9 @@ const priorityOptions: { value: number; label: string }[] = [
   { value: 2, label: "Medium" },
   { value: 3, label: "High" },
 ];
+
+const fieldClass =
+  "min-h-[44px] w-full rounded-md border border-line bg-bg/70 px-3 text-text outline-none transition-colors placeholder:text-muted/70 focus:border-cyan focus:ring-1 focus:ring-cyan";
 
 export default function TodoSheet({
   open,
@@ -79,7 +83,19 @@ export default function TodoSheet({
   const [listName, setListName] = useState(
     todo?.listName || defaultList || "All Tasks"
   );
+  const [remindPhone, setRemindPhone] = useState(todo?.remindPhone ?? "");
+  const [notifyPermission, setNotifyPermission] = useState<string>("default");
   const [localError, setLocalError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (open && typeof Notification !== "undefined") {
+      const id = window.setTimeout(
+        () => setNotifyPermission(Notification.permission),
+        0
+      );
+      return () => window.clearTimeout(id);
+    }
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -106,12 +122,18 @@ export default function TodoSheet({
     }
     setLocalError(null);
     const dueAt = dateStr ? combineLocal(dateStr, timeStr, withTime) : null;
+    const phone = remindPhone.trim();
+    if (phone && !/^\+?[0-9][0-9\s\-().]{5,19}$/.test(phone)) {
+      setLocalError("Enter a valid phone number, for example +1 555 123 4567.");
+      return;
+    }
     await onSubmit({
       title: trimmed,
       notes: notes.trim(),
       dueAt,
       priority,
       listName: listName.trim() || "All Tasks",
+      remindPhone: phone || null,
     });
   }
 
@@ -135,27 +157,28 @@ export default function TodoSheet({
         onClick={onClose}
         className="animate-fade-in absolute inset-0 bg-[var(--sheet-backdrop)]"
       />
-      <div className="animate-sheet-in relative flex max-h-[92dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl bg-card shadow-2xl sm:mb-4 sm:rounded-3xl">
+      <div className="hud-cut animate-sheet-in hud-brackets relative flex max-h-[92dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-[14px] border border-line bg-panel shadow-2xl sm:mb-4 sm:rounded-[14px]">
+        <div className="scanline" aria-hidden="true" />
         <div className="flex justify-center pb-1 pt-2 sm:hidden">
-          <span className="h-1.5 w-10 rounded-full bg-separator" />
+          <span className="h-1.5 w-10 rounded-full bg-line" />
         </div>
 
-        <header className="flex items-center justify-between border-b border-separator px-4 py-2">
+        <header className="flex items-center justify-between border-b border-line px-4 py-2">
           <button
             type="button"
             onClick={onClose}
-            className="min-h-[44px] px-1 text-[16px] text-accent"
+            className="min-h-[44px] px-1 font-mono text-[12px] uppercase tracking-wider text-muted"
           >
             Cancel
           </button>
-          <h2 className="text-[17px] font-semibold text-foreground">
+          <h2 className="font-display text-[15px] font-semibold uppercase tracking-wide text-cyan">
             {todo ? "Edit Reminder" : "New Reminder"}
           </h2>
           <button
             type="submit"
             form="todo-sheet-form"
             disabled={busy || !title.trim()}
-            className="min-h-[44px] px-1 text-[16px] font-semibold text-accent disabled:opacity-40"
+            className="min-h-[44px] px-1 font-mono text-[12px] font-semibold uppercase tracking-wider text-cyan disabled:opacity-40"
           >
             Save
           </button>
@@ -168,8 +191,8 @@ export default function TodoSheet({
           style={{ paddingBottom: "calc(2rem + env(safe-area-inset-bottom))" }}
         >
           {(localError || error) && (
-            <p className="rounded-xl bg-danger/10 px-3 py-2 text-[13px] text-danger">
-              {localError ?? error}
+            <p className="rounded-md border border-danger/40 bg-danger/10 px-3 py-2 font-mono text-[12px] text-danger">
+              ! {localError ?? error}
             </p>
           )}
 
@@ -181,7 +204,7 @@ export default function TodoSheet({
               placeholder="Title"
               maxLength={500}
               aria-label="Title"
-              className="min-h-[44px] w-full rounded-xl bg-fill px-3 text-[17px] font-medium text-foreground outline-none placeholder:text-secondary"
+              className={`${fieldClass} text-[17px] font-medium`}
             />
             <textarea
               value={notes}
@@ -189,12 +212,13 @@ export default function TodoSheet({
               placeholder="Notes"
               rows={2}
               aria-label="Notes"
-              className="mt-2 w-full resize-none rounded-xl bg-fill px-3 py-2.5 text-[15px] text-foreground outline-none placeholder:text-secondary"
+              className={`${fieldClass} mt-2 resize-none py-2.5 text-[15px]`}
             />
           </div>
 
           <div>
-            <p className="mb-2 text-[13px] font-semibold uppercase tracking-wide text-secondary">
+            <p className="hud-label mb-2 flex items-center gap-2">
+              <span className="h-px w-4 bg-cyan" />
               Date
             </p>
             <div className="flex flex-wrap gap-2">
@@ -206,10 +230,10 @@ export default function TodoSheet({
                     type="button"
                     onClick={() => setDateStr(chip.value)}
                     aria-pressed={isActive}
-                    className={`min-h-[36px] rounded-full px-3.5 text-[14px] transition-colors ${
+                    className={`min-h-[36px] rounded-md border px-3.5 font-mono text-[12px] uppercase tracking-wide transition-colors ${
                       isActive
-                        ? "bg-accent font-semibold text-white"
-                        : "bg-fill text-foreground"
+                        ? "hud-glow border-cyan bg-cyan font-semibold text-on-accent"
+                        : "border-line bg-panel-2 text-text"
                     }`}
                   >
                     {chip.label}
@@ -221,7 +245,7 @@ export default function TodoSheet({
                 onClick={() => {
                   if (!dateStr) setDateStr(quickDate(1));
                 }}
-                className="min-h-[36px] rounded-full bg-fill px-3.5 text-[14px] text-accent"
+                className="min-h-[36px] rounded-md border border-cyan/40 bg-panel-2 px-3.5 font-mono text-[12px] uppercase tracking-wide text-cyan"
               >
                 Pick…
               </button>
@@ -230,22 +254,28 @@ export default function TodoSheet({
             {dateStr && (
               <div className="mt-3 space-y-2">
                 <CalendarPanel value={dateStr} onChange={setDateStr} />
-                <div className="rounded-2xl bg-fill">
+                <div className="hud-panel">
                   <div className="flex min-h-[44px] items-center justify-between px-3">
-                    <span className="text-[15px] text-foreground">Time</span>
+                    <span className="font-mono text-[12px] uppercase tracking-wider text-text">
+                      Time
+                    </span>
                     <button
                       type="button"
                       role="switch"
                       aria-checked={withTime}
                       aria-label="Set a time"
                       onClick={() => setWithTime((value) => !value)}
-                      className={`relative h-[31px] w-[51px] shrink-0 rounded-full transition-colors ${
-                        withTime ? "bg-accent" : "bg-separator"
+                      className={`relative h-[28px] w-[48px] shrink-0 rounded-md border transition-colors ${
+                        withTime
+                          ? "border-cyan bg-cyan/25"
+                          : "border-line bg-bg"
                       }`}
                     >
                       <span
-                        className={`absolute left-0.5 top-0.5 h-[27px] w-[27px] rounded-full bg-white shadow transition-transform ${
-                          withTime ? "translate-x-[22px]" : "translate-x-0"
+                        className={`absolute top-[3px] h-[20px] w-[20px] rounded-[4px] transition-all ${
+                          withTime
+                            ? "left-[23px] bg-cyan shadow-[0_0_8px_rgba(75,227,240,0.7)]"
+                            : "left-[3px] bg-muted"
                         }`}
                       />
                     </button>
@@ -261,7 +291,45 @@ export default function TodoSheet({
           </div>
 
           <div>
-            <p className="mb-2 text-[13px] font-semibold uppercase tracking-wide text-secondary">
+            <label
+              htmlFor="todo-remind-phone"
+              className="hud-label mb-2 flex items-center gap-2"
+            >
+              <span className="h-px w-4 bg-cyan" />
+              Reminder phone
+            </label>
+            <input
+              id="todo-remind-phone"
+              type="tel"
+              inputMode="tel"
+              autoComplete="tel"
+              value={remindPhone}
+              onChange={(event) => setRemindPhone(event.target.value)}
+              placeholder="+1 555 123 4567"
+              maxLength={24}
+              className={`${fieldClass} text-[15px]`}
+            />
+            <p className="mt-1.5 font-mono text-[11px] text-muted">
+              Send an SMS reminder when the task is due. Needs a date and time.
+            </p>
+            {notifyPermission !== "granted" &&
+              typeof Notification !== "undefined" && (
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const result = await Notification.requestPermission();
+                    setNotifyPermission(result);
+                  }}
+                  className="mt-2 min-h-[36px] rounded-md border border-cyan/40 bg-panel-2 px-3 font-mono text-[11px] uppercase tracking-wide text-cyan"
+                >
+                  Enable device alerts
+                </button>
+              )}
+          </div>
+
+          <div>
+            <p className="hud-label mb-2 flex items-center gap-2">
+              <span className="h-px w-4 bg-cyan" />
               Priority
             </p>
             <div className="grid grid-cols-4 gap-2">
@@ -273,8 +341,10 @@ export default function TodoSheet({
                     type="button"
                     onClick={() => setPriority(option.value)}
                     aria-pressed={isActive}
-                    className={`flex min-h-[44px] flex-col items-center justify-center gap-0.5 rounded-xl text-[12px] transition-colors ${
-                      isActive ? "bg-accent/15 text-accent ring-1 ring-accent" : "bg-fill text-secondary"
+                    className={`flex min-h-[44px] flex-col items-center justify-center gap-0.5 rounded-md border font-mono text-[11px] uppercase transition-colors ${
+                      isActive
+                        ? "hud-glow border-cyan bg-cyan/10 text-cyan"
+                        : "border-line bg-panel-2 text-muted"
                     }`}
                   >
                     {option.value === 0 ? (
@@ -295,8 +365,9 @@ export default function TodoSheet({
           <div>
             <label
               htmlFor="todo-list-name"
-              className="mb-2 block text-[13px] font-semibold uppercase tracking-wide text-secondary"
+              className="hud-label mb-2 flex items-center gap-2"
             >
+              <span className="h-px w-4 bg-cyan" />
               List
             </label>
             <input
@@ -305,7 +376,7 @@ export default function TodoSheet({
               value={listName}
               onChange={(event) => setListName(event.target.value)}
               maxLength={100}
-              className="min-h-[44px] w-full rounded-xl bg-fill px-3 text-[15px] text-foreground outline-none"
+              className={`${fieldClass} text-[15px]`}
             />
             <datalist id="todo-lists">
               {lists.map((name) => (
@@ -316,24 +387,27 @@ export default function TodoSheet({
 
           {todo && (
             <div>
-              <p className="mb-2 text-[13px] font-semibold uppercase tracking-wide text-secondary">
+              <p className="hud-label mb-2 flex items-center gap-2">
+                <span className="h-px w-4 bg-cyan" />
                 Attachments
               </p>
               {todo.attachments.length > 0 && (
-                <ul className="mb-2 divide-y divide-separator rounded-xl bg-fill">
-                  {todo.attachments.map((attachment) => (
+                <ul className="hud-panel mb-2 overflow-hidden">
+                  {todo.attachments.map((attachment, index) => (
                     <li
                       key={attachment.id}
-                      className="flex min-h-[44px] items-center gap-2 px-3 text-[14px]"
+                      className={`flex min-h-[44px] items-center gap-2 px-3 text-[14px] ${
+                        index > 0 ? "border-t border-dashed border-line" : ""
+                      }`}
                     >
-                      <PaperclipIcon className="h-4 w-4 shrink-0 text-secondary" />
+                      <PaperclipIcon className="h-4 w-4 shrink-0 text-muted" />
                       <a
                         href={`/api/attachments/${attachment.id}`}
-                        className="min-w-0 flex-1 truncate text-accent"
+                        className="min-w-0 flex-1 truncate text-cyan hover:underline"
                       >
                         {attachment.filename}
                       </a>
-                      <span className="shrink-0 text-[12px] text-secondary">
+                      <span className="shrink-0 font-mono text-[11px] text-muted">
                         {formatSize(attachment.size)}
                       </span>
                       <button
@@ -341,7 +415,7 @@ export default function TodoSheet({
                         onClick={() => onDeleteAttachment(attachment.id)}
                         disabled={busyId === attachment.id}
                         aria-label={`Remove ${attachment.filename}`}
-                        className="flex h-9 w-9 shrink-0 items-center justify-center text-secondary transition-colors hover:text-danger disabled:opacity-50"
+                        className="flex h-9 w-9 shrink-0 items-center justify-center text-muted transition-colors hover:text-magenta disabled:opacity-50"
                       >
                         <TrashIcon className="h-4 w-4" />
                       </button>
@@ -349,7 +423,7 @@ export default function TodoSheet({
                   ))}
                 </ul>
               )}
-              <label className="flex min-h-[44px] cursor-pointer items-center justify-center gap-2 rounded-xl bg-fill px-3 text-[14px] text-accent">
+              <label className="flex min-h-[44px] cursor-pointer items-center justify-center gap-2 rounded-md border border-dashed border-cyan/40 bg-panel-2 px-3 font-mono text-[12px] uppercase tracking-wide text-cyan">
                 <PaperclipIcon className="h-4 w-4" />
                 <span>{busyId === todo.id ? "Working…" : "Add attachment (max 10 MB)"}</span>
                 <input
@@ -373,7 +447,7 @@ export default function TodoSheet({
               type="button"
               onClick={() => onDeleteTodo(todo)}
               disabled={busy}
-              className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-danger/10 px-3 text-[15px] font-medium text-danger disabled:opacity-50"
+              className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-md border border-magenta bg-gradient-to-r from-crimson-deep to-magenta px-3 font-mono text-[12px] font-semibold uppercase tracking-wider text-white disabled:opacity-50"
             >
               <TrashIcon className="h-4 w-4" />
               Delete Reminder

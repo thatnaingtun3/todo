@@ -1,9 +1,9 @@
 import { FlagIcon } from "./icons";
 
 export const PRIORITY_COLORS: Record<number, string> = {
-  1: "#FFCC00",
-  2: "#FF9500",
-  3: "#FF3B30",
+  1: "#6fdc3f",
+  2: "#f5b800",
+  3: "#c5003c",
 };
 
 export function PriorityFlag({

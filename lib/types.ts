@@ -17,6 +17,7 @@ export type Todo = {
   listName: string;
   completedAt: string | null;
   sortOrder: number;
+  remindPhone: string | null;
   attachments: Attachment[];
 };
 
