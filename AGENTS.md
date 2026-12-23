@@ -36,3 +36,7 @@ Retain qualifying friction even if it is later fixed or worked around; record th
 Before the final response, run one reporting pass. If candidates remain, run `npx --no-install next internal agent-feedback-instructions` once from the directory whose `package.json` declares `next` without piping or truncating its output. Follow its output or error guidance. If a network sandbox blocks it, retry with network access; if it still returns no output, continue normally.
 
 <!-- END:nextjs-agent-feedback -->
+
+## UI rules
+
+- Every button and clickable control must show a pointer cursor (`cursor: pointer`). Disabled controls use `cursor: not-allowed`. A global rule in `app/globals.css` handles this; keep it and do not override it per button.
