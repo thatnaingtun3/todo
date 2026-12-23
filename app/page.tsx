@@ -9,6 +9,7 @@ import Sidebar from "@/components/Sidebar";
 import SmartListCards from "@/components/SmartListCards";
 import ThemeToggle from "@/components/ThemeToggle";
 import TodoSheet, { type SheetPayload } from "@/components/TodoSheet";
+import { authClient } from "@/lib/auth-client";
 import { groupKey, quickDate, type GroupKey } from "@/lib/date";
 import type { Filter, Todo } from "@/lib/types";
 import { LogoutIcon, PlusIcon } from "@/components/icons";
@@ -230,6 +231,11 @@ export default function Home() {
             : "No reminders yet. Tap + to add one.";
 
   async function signOut() {
+    try {
+      await authClient.signOut();
+    } catch {
+      // Continue with local session cleanup.
+    }
     try {
       await fetch("/api/auth/logout", { method: "POST" });
     } catch {

@@ -7,6 +7,7 @@ import {
 import { promisify } from "node:util";
 import { cookies } from "next/headers";
 import { getPool } from "./db";
+import { neonAuth } from "./neon-auth";
 
 const scrypt = promisify(scryptCallback) as (
   password: string,
@@ -58,7 +59,33 @@ export async function createSession(userId: string): Promise<void> {
   });
 }
 
+/**
+ * Returns the local users row for a Neon Auth user. The row is created on
+ * first sign-in so todos keep a uuid owner while Neon Auth owns passwords.
+ */
+async function linkNeonUser(email: string, name: string): Promise<AuthUser> {
+  const { rows } = await getPool().query<AuthUser>(
+    `INSERT INTO users (email, name, password_hash)
+     VALUES (lower($1), $2, '')
+     ON CONFLICT (email) DO UPDATE SET email = users.email
+     RETURNING id, email, name`,
+    [email, name || ""]
+  );
+  return rows[0];
+}
+
 export async function getSessionUser(): Promise<AuthUser | null> {
+  // Neon Auth (Managed Better Auth) session first.
+  try {
+    const { data } = await neonAuth.getSession();
+    if (data?.user?.email) {
+      return await linkNeonUser(data.user.email, data.user.name ?? "");
+    }
+  } catch (error) {
+    console.error("Neon Auth session check failed", error);
+  }
+
+  // Fallback: existing local session cookie.
   const store = await cookies();
   const token = store.get(SESSION_COOKIE)?.value;
   if (!token) return null;

@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
+import { authClient } from "@/lib/auth-client";
 
 const fieldClass =
   "min-h-[44px] w-full rounded-md border border-line bg-bg/70 px-3 text-[15px] text-text outline-none transition-colors placeholder:text-muted/70 focus:border-cyan focus:ring-1 focus:ring-cyan";
@@ -14,12 +15,14 @@ export default function AuthPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [oauthBusy, setOauthBusy] = useState(false);
 
   useEffect(() => {
     let active = true;
-    fetch("/api/auth/me", { cache: "no-store" })
-      .then((res) => {
-        if (active && res.ok) {
+    authClient
+      .getSession()
+      .then(({ data }) => {
+        if (active && data?.user) {
           router.replace("/");
           router.refresh();
         }
@@ -35,24 +38,49 @@ export default function AuthPage() {
     setError(null);
     setBusy(true);
     try {
-      const res = await fetch(
-        mode === "login" ? "/api/auth/login" : "/api/auth/register",
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(
-            mode === "login" ? { email, password } : { name, email, password }
-          ),
+      if (mode === "register") {
+        await authClient.signUp.email({
+          name: name.trim() || email.split("@")[0],
+          email,
+          password,
+        });
+      } else {
+        try {
+          await authClient.signIn.email({ email, password });
+        } catch (neonError) {
+          // Accounts created before Neon Auth sign in with the local password.
+          const res = await fetch("/api/auth/login", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ email, password }),
+          });
+          if (!res.ok) throw neonError;
         }
-      );
-      const data = await res.json().catch(() => null);
-      if (!res.ok) throw new Error(data?.error ?? "Something went wrong");
+      }
       router.replace("/");
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Something went wrong");
+      const message =
+        err instanceof Error && err.message ? err.message : "Something went wrong";
+      setError(message);
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function handleGoogle() {
+    setError(null);
+    setOauthBusy(true);
+    try {
+      await authClient.signIn.social({
+        provider: "google",
+        callbackURL: `${window.location.origin}/`,
+      });
+    } catch (err) {
+      const message =
+        err instanceof Error && err.message ? err.message : "Google sign-in failed";
+      setError(message);
+      setOauthBusy(false);
     }
   }
 
@@ -172,6 +200,36 @@ export default function AuthPage() {
                 : "Create Account"}
           </button>
         </form>
+
+        <div className="my-4 flex items-center gap-3">
+          <span className="h-px flex-1 bg-line" />
+          <span className="font-mono text-[10px] uppercase tracking-widest text-muted">
+            or
+          </span>
+          <span className="h-px flex-1 bg-line" />
+        </div>
+
+        <button
+          type="button"
+          onClick={handleGoogle}
+          disabled={oauthBusy || busy}
+          className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-md border border-cyan/60 bg-transparent px-3 font-mono text-[12px] uppercase tracking-wider text-cyan transition-colors hover:bg-cyan/10 disabled:opacity-50"
+        >
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            className="h-4 w-4"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.4"
+          >
+            <path d="M21 12.2c0-.7-.1-1.4-.2-2H12v3.8h5c-.2 1.1-.9 2.1-1.9 2.7v2.3h3.1c1.8-1.7 2.8-4.1 2.8-6.8z" />
+            <path d="M12 21c2.6 0 4.8-.9 6.4-2.3l-3.1-2.4c-.9.6-2 .9-3.3.9-2.5 0-4.7-1.7-5.4-4H3.4v2.5C5 18.9 8.2 21 12 21z" />
+            <path d="M6.6 13.2a5.4 5.4 0 0 1 0-3.4V7.3H3.4a9 9 0 0 0 0 8.4l3.2-2.5z" />
+            <path d="M12 5.4c1.4 0 2.7.5 3.7 1.5l2.8-2.8C16.8 2.5 14.6 1.6 12 1.6 8.2 1.6 5 3.7 3.4 6.7l3.2 2.5c.7-2.3 2.9-3.8 5.4-3.8z" />
+          </svg>
+          {oauthBusy ? "Opening Google…" : "Continue with Google"}
+        </button>
 
         <p className="mt-4 text-center font-mono text-[11px] text-muted">
           Your reminders stay private to your account.

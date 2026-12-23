@@ -13,6 +13,7 @@
     "@aws-sdk/client-s3": "^3.1195.0",
     "@aws-sdk/s3-presigned-post": "^3.1195.0",
     "@aws-sdk/s3-request-presigner": "^3.1195.0",
+    "@neon/auth": "^0.9.0",
     "@neon/config": "^1.18.2",
     "@neon/env": "^2.1.31",
     "files-sdk": "^3.2.3",
